@@ -33,6 +33,14 @@
 #define TCP_FASTOPEN_CONNECT 30
 #endif
 
+#ifdef XDP_SOCKET
+#include <arpa/inet.h>
+#include "xdp_socket/xdp_socket.h"
+
+#define bind(sockfd, addr, addrlen) \
+        xdp_bind((sockfd), (addr), (addrlen))
+#endif
+
 /*
  * Set sockopts that has to be set before the socket is established and
  * are common to all data sockets.
@@ -220,7 +228,11 @@ static void attach_reuseport_ebpf(int fd, int num_sock, struct callbacks *cb)
 
 static int socket_bind_listener(struct thread *t, struct addrinfo *ai)
 {
+#ifdef XDP_SOCKET
+        int s = xdp_socket_or_die(ai->ai_family, ai->ai_socktype, 0, t->cb, t->opts->host);
+#else
         int s = socket_or_die(ai->ai_family, ai->ai_socktype, 0, t->cb);
+#endif
         set_reuseport(s, t->cb);
         set_reuseaddr(s, 1, t->cb);
 #ifndef NO_LIBNUMA
@@ -289,7 +301,11 @@ int socket_connect_one(struct thread *t, int flags)
 {
         struct addrinfo *ai = t->ai;
 
+#ifdef XDP_SOCKET
+        int s = xdp_socket_or_die(ai->ai_family, t->ai_socktype | flags, 0, t->cb, t->opts->local_hosts);
+#else
         int s = socket_or_die(ai->ai_family, t->ai_socktype | flags, 0, t->cb);
+#endif
 
         if (!t->local_hosts && t->opts->source_port > 0) {
                 int flow_idx = (t->flow_first + t->flow_count);
@@ -340,6 +356,21 @@ int socket_connect_one(struct thread *t, int flags)
                 t->fn->fn_pre_connect(t, s, ai);
         }
         connect_or_die(s, ai, t->cb);
+
+#ifdef XDP_SOCKET
+        if (t->ai_socktype == SOCK_DGRAM) {
+                uint32_t bind_ip = 0;
+                inet_pton(AF_INET, t->opts->local_hosts, &bind_ip);
+                struct sockaddr_in bindAddr = { .sin_family = AF_INET, .sin_port = htons(port), .sin_addr.s_addr = bind_ip };
+                struct addrinfo aiBind = {
+                        .ai_addrlen = sizeof(bindAddr),
+                        .ai_addr = (struct sockaddr *)&bindAddr,
+                        .ai_next = NULL
+                };
+                bind_or_die(s, &aiBind, t->cb);
+        }
+#endif
+
         socket_init_established(t, s);
         return s;
 }

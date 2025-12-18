@@ -25,6 +25,22 @@
 #include "stats.h"
 #include "thread.h"
 
+#ifdef XDP_SOCKET
+#include "xdp_socket/xdp_socket.h"
+
+#define sendto(sockfd, buf, len, flags, dest_addr, addrlen) \
+        xdp_sendto((sockfd), (buf), (len), (flags), (dest_addr), (addrlen))
+
+#define send(sockfd, buf, len, flags) \
+        xdp_send((sockfd), (buf), (len), (flags))
+
+#define recvfrom(sockfd, buf, len, flags, src_addr, addrlen) \
+        xdp_recvfrom((sockfd), (buf), (len), (flags), (src_addr), (addrlen))
+
+#define recv(sockfd, buf, len, flags) \
+        xdp_recv((sockfd), (buf), (len), (flags))
+#endif
+
 static void *stream_alloc(struct thread *t)
 {
         const struct options *opts = t->opts;

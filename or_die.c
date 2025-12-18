@@ -17,6 +17,22 @@
 #include "common.h"
 #include "or_die.h"
 
+#ifdef XDP_SOCKET
+#include "xdp_socket/xdp_socket.h"
+
+static struct xdp_socket_config xdp_socket_cfg = {
+        .queue = 0,
+        .xdp_flags = 0,
+        .queue_length = 16
+};
+
+#define bind(sockfd, addr, addrlen) \
+        xdp_bind((sockfd), (addr), (addrlen))
+
+#define connect(sockfd, addr, addrlen) \
+        xdp_connect((sockfd), (addr), (addrlen))
+#endif
+
 /* Simple syscall wrappers to be used when errors are fatal to the caller. */
 
 void bind_or_die(int s, const struct addrinfo *ai, struct callbacks *cb)
@@ -104,3 +120,15 @@ int socket_or_die(int domain, int type, int protocol, struct callbacks *cb)
                 PLOG_FATAL(cb, "socket");
         return s;
 }
+
+#ifdef XDP_SOCKET
+int xdp_socket_or_die(int domain, int type, int protocol, struct callbacks *cb, const char *host)
+{
+        xdp_socket_cfg.iface_ip = host;
+        int s = xdp_socket(domain, type, protocol, &xdp_socket_cfg);
+        if (s == -1) {
+                PLOG_FATAL(cb, "xdp_socket");
+        }
+        return s;
+}
+#endif

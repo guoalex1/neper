@@ -42,6 +42,22 @@
 
 #define NEPER_EPOLL_MASK (EPOLLHUP | EPOLLRDHUP | EPOLLERR)
 
+#ifdef XDP_SOCKET
+#include "xdp_socket/xdp_socket.h"
+
+#define sendto(sockfd, buf, len, flags, dest_addr, addrlen) \
+        xdp_sendto((sockfd), (buf), (len), (flags), (dest_addr), (addrlen))
+
+#define send(sockfd, buf, len, flags) \
+        xdp_send((sockfd), (buf), (len), (flags))
+
+#define recvfrom(sockfd, buf, len, flags, src_addr, addrlen) \
+        xdp_recvfrom((sockfd), (buf), (len), (flags), (src_addr), (addrlen))
+
+#define recv(sockfd, buf, len, flags) \
+        xdp_recv((sockfd), (buf), (len), (flags))
+#endif
+
 typedef ssize_t (*rr_send_t)(struct flow *, const char *, size_t, int);
 typedef ssize_t (*rr_recv_t)(struct flow *, char *, size_t);
 

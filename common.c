@@ -34,6 +34,16 @@
 #define giga (1000 * 1000 * 1000)
 #define gibi (1024 * 1024 * 1024)
 
+#ifdef XDP_SOCKET
+#include "xdp_socket/xdp_socket.h"
+
+#define fcntl(fd, cmd, ...) \
+        xdp_fcntl((fd), (cmd), __VA_ARGS__)
+
+#define setsockopt(sockfd, level, optname, optval, optlen) \
+        xdp_setsockopt((sockfd), (level), (optname), (optval), (optlen))
+#endif
+
 /* (struct rate_conversion).str: .*{b,ib,B,iB} suffix'd elements used for
  * auto-.* throughput auto unit scaling, see auto_unit() below.
  */

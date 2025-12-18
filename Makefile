@@ -18,7 +18,11 @@
 
 all: binaries
 
-CFLAGS = -std=c99 -Wall -O3 -g -D_GNU_SOURCE -DNO_LIBNUMA
+.PHONY: xdp
+xdp: XDP_SOCKET_FLAG := -DXDP_SOCKET
+xdp: all
+
+CFLAGS = -std=c99 -Wall -O3 -g -D_GNU_SOURCE -DNO_LIBNUMA $(XDP_SOCKET_FLAG)
 
 lib := \
 	check_all_options.o \
@@ -61,7 +65,7 @@ psp_crr-objs := psp_crr_main.o psp_crr.o rr.o psp_lib.o $(lib)
 
 psp_rr-objs := psp_rr_main.o psp_rr.o rr.o psp_lib.o $(lib)
 
-ext-libs := -lm -lrt -lpthread
+ext-libs := -lm -lrt -lpthread -lxdp_socket -lxdp -lbpf
 
 tcp_rr: $(tcp_rr-objs)
 	$(CC) $(LDFLAGS) -o $@ $^ $(ext-libs)

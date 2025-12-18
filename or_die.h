@@ -19,6 +19,12 @@
 
 #include <sys/param.h>
 
+#ifdef XDP_SOCKET
+#include "xdp_socket/xdp_socket.h"
+
+int xdp_socket_or_die(int domain, int type, int protocol, struct callbacks *, const char *host);
+#endif
+
 struct addrinfo;
 struct callbacks;
 struct epoll_event;
